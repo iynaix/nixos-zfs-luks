@@ -1,24 +1,14 @@
 # NOTE: zfs datasets are created via install.sh
-{
-  config,
-  tags,
-  ...
-}:
-{
+_: {
   boot = {
     zfs = {
-      devNodes =
-        if builtins.elem "vm" tags then
-          "/dev/disk/by-partuuid"
-        # use by-id for intel mobo when not in a vm
-        else if config.hardware.cpu.intel.updateMicrocode then
-          "/dev/disk/by-id"
-        else
-          "/dev/disk/by-partuuid";
+      devNodes = "/dev/disk/by-partuuid";
 
       forceImportRoot = false;
     };
   };
+
+  networking.hostId = "89eaa833"; # required for zfs
 
   services.zfs = {
     autoScrub.enable = true;
