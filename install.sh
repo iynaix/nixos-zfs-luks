@@ -177,6 +177,10 @@ EOF
     sudo cryptsetup luksFormat -q --type luks2 --label NIXLUKS "$ZFS_DISK"
 
     REQUIRE_CLIENT_PIN=$(yesno "Require client pin?")
+    case "$REQUIRE_CLIENT_PIN" in
+        y) REQUIRE_CLIENT_PIN=yes ;;
+        n) REQUIRE_CLIENT_PIN=no ;;
+    esac
     LUKS_DISK="/dev/disk/by-label/NIXLUKS"
 
     # enroll first YubiKey
