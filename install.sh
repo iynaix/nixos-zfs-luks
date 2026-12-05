@@ -156,7 +156,7 @@ NOTE: This setup assumes the use of multiple yubikeys to serve as a backup. It d
 
 EOF
 
-    sudo cryptsetup luksFormat --type luks2 --label NIXLUKS "$ZFS_DISK"
+    sudo cryptsetup luksFormat -q --type luks2 --label NIXLUKS "$ZFS_DISK"
 
     REQUIRE_CLIENT_PIN=$(yesno "Require client pin?")
     LUKS_DISK="/dev/disk/by-label/NIXLUKS"
