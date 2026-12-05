@@ -148,15 +148,13 @@ ZFS_ENCRYPTION_OPTIONS=()
 ENCRYPTION_TYPE=$(select_from_list "Select encryption type:" "LUKS + FIDO2 (Yubikey)" "ZFS Native" "None")
 
 if [[ "$ENCRYPTION_TYPE" == *LUKS* ]]; then
-    cat << Introduction
-    LUKS must also be enabled within host config with
-    boot.initrd.luks.devices.cryptroot = { ... }"
+cat << 'EOF'
+LUKS must also be enabled within host config with
+boot.initrd.luks.devices.cryptroot = { ... }"
 
-    NOTE: This setup assumes the use of multiple yubikeys to serve as a backup. It does not generate a recovery key.
+NOTE: This setup assumes the use of multiple yubikeys to serve as a backup. It does not generate a recovery key.
 
-    Introduction
-
-    echo
+EOF
 
     sudo cryptsetup luksFormat --type luks2 --label NIXLUKS "$ZFS_DISK"
 
