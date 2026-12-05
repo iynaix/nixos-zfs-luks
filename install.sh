@@ -8,7 +8,7 @@ function yesno() {
     local prompt="$1"
 
     while true; do
-        read -rp "$prompt [y/n] " yn
+        read -rp "$prompt [y/n] " yn < /dev/tty
         case $yn in
             [Yy]* ) echo "y"; return;;
             [Nn]* ) echo "n"; return;;
@@ -37,7 +37,7 @@ select_from_list() {
 
     while true; do
         echo "" >&2
-        read -rp "Enter a number (1-${#items[@]}): " selection
+        read -rp "Enter a number (1-${#items[@]}): " selection < /dev/tty
         if [[ "$selection" =~ ^[0-9]+$ ]] && ((selection >= 1 && selection <= ${#items[@]})); then
             printf '%s\n' "${items[selection - 1]}"
             return 0
@@ -167,7 +167,7 @@ EOF
     # loop prompt to enroll additional YubiKeys
     while [[ "$(yesno "Add another YubiKey?")" == "y" ]]; do
         echo "Insert the next YubiKey and press Enter when ready..."
-        read -r
+        read -r < /dev/tty
         if ! sudo systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin="$REQUIRE_CLIENT_PIN" "$LUKS_DISK"; then
             echo "Enrollment failed. Check the YubiKey and try again." >&2
         fi
@@ -224,7 +224,7 @@ sudo mount --mkdir -t zfs zroot/cache /mnt/cache
 restore_snapshot=$(yesno "Do you want to restore from a persist snapshot?")
 if [[ $restore_snapshot == "y" ]]; then
     echo "Enter full path to snapshot: "
-    read -r snapshot_file_path
+    read -r snapshot_file_path < /dev/tty
     echo
 
     echo "Creating /persist"
@@ -239,7 +239,7 @@ fi
 sudo mount --mkdir -t zfs zroot/persist /mnt/persist
 
 # get repo to install from
-read -rp "Enter flake URL (default: github:iynaix/dotfiles): " repo
+read -rp "Enter flake URL (default: github:iynaix/dotfiles): " repo < /dev/tty
 repo="${repo:-github:iynaix/dotfiles}"
 
 # only relevant for IynaixOS
@@ -248,10 +248,10 @@ if [[ $repo == "github:iynaix/dotfiles" ]]; then
     host=$(select_from_list "Available hosts:" "${hosts[@]}")
 else
     # non IynaixOS, prompt for host
-    read -rp "Which host to install?" host
+    read -rp "Which host to install?" host < /dev/tty
 fi
 
-read -rp "Enter git rev for flake (default: main): " git_rev
+read -rp "Enter git rev for flake (default: main): " git_rev < /dev/tty
 
 echo "Installing NixOS"
 if [[ $repo == "github:iynaix/dotfiles" ]]; then
