@@ -124,6 +124,24 @@ if [[ $do_format == "n" ]]; then
     exit
 fi
 
+echo "Cleaning up previous state (if any)"
+
+# Turn off swap on this disk
+sudo swapoff "$SWAP_DISK" 2>/dev/null || true
+
+# Unmount anything under /mnt (recursive, lazy as a fallback)
+sudo umount -R /mnt 2>/dev/null || true
+
+# Export any ZFS pools living on this disk
+for pool in $(zpool list -H -o name 2>/dev/null); do
+  sudo zpool export -f "$pool" 2>/dev/null || true
+done
+
+# Make sure no stray mounts from the disk remain
+for part in "$DISK"*; do
+  sudo umount "$part" 2>/dev/null || true
+done
+
 echo "Creating partitions"
 sudo wipefs -a "$DISK"
 sudo sgdisk --clear "$DISK"
