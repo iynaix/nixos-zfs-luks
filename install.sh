@@ -47,18 +47,18 @@ select_from_list() {
 }
 
 cleanup_previous_run() {
-    # Turn off swap on this disk
+    # turn off swap on this disk
     sudo swapoff "$SWAP_DISK" 2>/dev/null || true
 
-    # export/destroy any ZFS pools
+    # unmount anything under /mnt
+    sudo umount -R /mnt 2>/dev/null || true
+
+    # export ZFS pools
     if command -v zpool >/dev/null; then
         for pool in $(zpool list -H -o name 2>/dev/null); do
             sudo zpool export -f "$pool" || true
         done
     fi
-
-    # Unmount anything under /mnt (recursive, lazy as a fallback)
-    sudo umount -R /mnt 2>/dev/null || true
 
     # close LUKS
     if [ -e /dev/mapper/cryptroot ]; then
