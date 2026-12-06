@@ -50,7 +50,7 @@ cleanup_previous_run() {
     # Turn off swap on this disk
     sudo swapoff "$SWAP_DISK" 2>/dev/null || true
 
-    # export/destroy any ZFS pools
+    # export ZFS pools
     if command -v zpool >/dev/null; then
         for pool in $(zpool list -H -o name 2>/dev/null); do
             sudo zpool export -f "$pool" || true
