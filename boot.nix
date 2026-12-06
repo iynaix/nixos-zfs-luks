@@ -21,5 +21,5 @@ _: {
     };
   };
 
-  # services.bootvine.enable = true;
+  services.bootvine.enable = true;
 }

@@ -11,5 +11,5 @@
 
   boot.zfs.devNodes = lib.mkForce "/dev/mapper";
 
-  boot.plymouth.enable = true;
+  # boot.plymouth.enable = true;
 }
