@@ -2,7 +2,10 @@
   boot.initrd.luks.devices = {
     cryptroot = {
       device = "/dev/disk/by-label/NIXLUKS";
-      crypttabExtraOpts = [ "fido2-device=auto" ];
+      crypttabExtraOpts = [
+        "fido2-device=auto"
+        "token-timeout=300s"
+      ];
     };
   };
 

@@ -79,10 +79,17 @@
 
   # List packages installed in system profile.
   # You can use https://search.nixos.org/ to find more packages (and options).
-  # environment.systemPackages = with pkgs; [
-  #   vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
-  #   wget
-  # ];
+  environment.systemPackages = with pkgs; [
+    vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
+    (pkgs.writeShellApplication {
+      name = "nsw";
+      text = /* sh */ ''
+        read -rp "Enter git rev for flake (default: main): " git_rev < /dev/tty
+
+        sudo nixos-rebuild switch --flake "github:iynaix/nixos-zfs-luks/''${git_rev:-main}#nixos"
+      '';
+    })
+  ];
 
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
