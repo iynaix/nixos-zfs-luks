@@ -82,26 +82,36 @@ LUKS must also be enabled within host config with
 NOTE: This setup assumes the use of multiple yubikeys to serve as a backup. It does not generate a recovery key.
 
 EOF
+    # ask for passphrase and reuse it
+    read -rsp "LUKS passphrase: " LUKS_PASS < /dev/tty; echo
 
-    sudo cryptsetup luksFormat -q --type luks2 --label NIXLUKS "$ZFS_DISK"
+    KEYFILE=$(mktemp -p /dev/shm)   # RAM-backed, never hits disk
+    chmod 600 "$KEYFILE"
+    printf '%s' "$LUKS_PASS" > "$KEYFILE"
+    trap 'shred -u "$KEYFILE" 2>/dev/null || rm -f "$KEYFILE"' EXIT
+
+    sudo cryptsetup luksFormat -q --type luks2 --label NIXLUKS --key-file "$KEYFILE" "$ZFS_DISK"
 
     REQUIRE_CLIENT_PIN=$(yesno "Require client pin?")
     case "$REQUIRE_CLIENT_PIN" in
         y) REQUIRE_CLIENT_PIN=yes ;;
         n) REQUIRE_CLIENT_PIN=no ;;
     esac
-    LUKS_DISK="/dev/disk/by-label/NIXLUKS"
 
     # loop prompt to enroll YubiKeys
     while [[ "$(yesno "Add another YubiKey?")" == "y" ]]; do
         echo "Insert the next YubiKey and press Enter when ready..."
         read -r < /dev/tty
-        if ! sudo systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin="$REQUIRE_CLIENT_PIN" "$LUKS_DISK" < /dev/tty; then
+        if ! sudo systemd-cryptenroll \
+                --unlock-key-file="$KEYFILE" \
+                --fido2-device=auto \
+                --fido2-with-client-pin="$REQUIRE_CLIENT_PIN" \
+                "$ZFS_DISK"; then
             echo "Enrollment failed. Check the YubiKey and try again." >&2
         fi
     done
 
-    sudo cryptsetup open "$LUKS_DISK" cryptroot
+    sudo cryptsetup open --key-file "$KEYFILE" "$ZFS_DISK" cryptroot
 
     ZFS_DISK="/dev/mapper/cryptroot"
 }
@@ -211,7 +221,7 @@ ZFS_ENCRYPTION_OPTIONS=()
 ENCRYPTION_TYPE=$(select_from_list "Select encryption type:" "LUKS + FIDO2 (Yubikey)" "ZFS Native" "None")
 
 if [[ "$ENCRYPTION_TYPE" == *LUKS* ]]; then
-    setup_luks_with_yubikey()
+    setup_luks_with_yubikey
 elif [[ $ENCRYPTION_TYPE == "ZFS Native" ]]; then
     echo "Encryption must also be enabled within host config with boot.zfs.requestEncryptionCredentials = true"
     ZFS_ENCRYPTION_OPTIONS=(-O encryption=aes-256-gcm -O keyformat=passphrase -O keylocation=prompt)
