@@ -270,7 +270,7 @@ if [[ $repo == "github:iynaix/dotfiles" ]]; then
     host=$(select_from_list "Available hosts:" "${hosts[@]}")
 else
     # non IynaixOS, prompt for host
-    read -rp "Which host to install?" host < /dev/tty
+    read -rp "Which host to install? " host < /dev/tty
 fi
 
 read -rp "Enter git rev for flake (default: main): " git_rev < /dev/tty

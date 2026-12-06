@@ -14,8 +14,8 @@
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
     ./boot.nix
-    ./zfs.nix
     ./luks.nix
+    ./zfs.nix
   ];
 
   # networking.hostName = "nixos"; # Define your hostname.
@@ -25,7 +25,7 @@
 
   # Set your time zone.
 
-  # time.timeZone = "Europe/Amsterdam";
+  time.timeZone = "Asia/Singapore";
 
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
@@ -58,16 +58,22 @@
   # };
 
   # Enable touchpad support (enabled default in most desktopManager).
-  # services.libinput.enable = true;
+  services.libinput.enable = true;
 
   # Define a user account. Don't forget to set a password with ‘passwd’.
-  # users.users.alice = {
-  #   isNormalUser = true;
-  #   extraGroups = [ "wheel" ]; # Enable ‘sudo’ for the user.
-  #   packages = with pkgs; [
-  #     tree
-  #   ];
-  # };
+  users.users = {
+    root = {
+      initialPassword = "password";
+    };
+    iynaix = {
+      isNormalUser = true;
+      initialPassword = "password";
+      extraGroups = [ "wheel" ]; # Enable ‘sudo’ for the user.
+      packages = with pkgs; [
+        tree
+      ];
+    };
+  };
 
   # programs.firefox.enable = true;
 
