@@ -4,7 +4,7 @@ set -o errexit
 set -o nounset
 set -o pipefail
 
-function yesno() {
+yesno() {
     local prompt="$1"
 
     while true; do
@@ -44,6 +44,66 @@ select_from_list() {
         fi
         echo "Invalid selection. Please enter a number between 1 and ${#items[@]}." >&2
     done
+}
+
+cleanup_previous_run() {
+    # Turn off swap on this disk
+    sudo swapoff "$SWAP_DISK" 2>/dev/null || true
+
+    # export/destroy any ZFS pools
+    if command -v zpool >/dev/null; then
+        for pool in $(zpool list -H -o name 2>/dev/null); do
+            sudo zpool export -f "$pool" || true
+        done
+    fi
+
+    # Unmount anything under /mnt (recursive, lazy as a fallback)
+    sudo umount -R /mnt 2>/dev/null || true
+
+    # close LUKS
+    if [ -e /dev/mapper/cryptroot ]; then
+        sudo cryptsetup close cryptroot
+    fi
+
+    # Make sure no stray mounts from the disk remain
+    for part in "$DISK"*; do
+      sudo umount "$part" 2>/dev/null || true
+    done
+
+    # make sure nothing is left
+    sudo udevadm settle
+}
+
+setup_luks_with_yubikey() {
+    cat << 'EOF'
+LUKS must also be enabled within host config with
+"boot.initrd.luks.devices.cryptroot = { ... }"
+
+NOTE: This setup assumes the use of multiple yubikeys to serve as a backup. It does not generate a recovery key.
+
+EOF
+
+    sudo cryptsetup luksFormat -q --type luks2 --label NIXLUKS "$ZFS_DISK"
+
+    REQUIRE_CLIENT_PIN=$(yesno "Require client pin?")
+    case "$REQUIRE_CLIENT_PIN" in
+        y) REQUIRE_CLIENT_PIN=yes ;;
+        n) REQUIRE_CLIENT_PIN=no ;;
+    esac
+    LUKS_DISK="/dev/disk/by-label/NIXLUKS"
+
+    # loop prompt to enroll YubiKeys
+    while [[ "$(yesno "Add another YubiKey?")" == "y" ]]; do
+        echo "Insert the next YubiKey and press Enter when ready..."
+        read -r < /dev/tty
+        if ! sudo systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin="$REQUIRE_CLIENT_PIN" "$LUKS_DISK" < /dev/tty; then
+            echo "Enrollment failed. Check the YubiKey and try again." >&2
+        fi
+    done
+
+    sudo cryptsetup open "$LUKS_DISK" cryptroot
+
+    ZFS_DISK="/dev/mapper/cryptroot"
 }
 
 cat << Introduction
@@ -125,22 +185,7 @@ if [[ $do_format == "n" ]]; then
 fi
 
 echo "Cleaning up previous state (if any)"
-
-# Turn off swap on this disk
-sudo swapoff "$SWAP_DISK" 2>/dev/null || true
-
-# Unmount anything under /mnt (recursive, lazy as a fallback)
-sudo umount -R /mnt 2>/dev/null || true
-
-# Export any ZFS pools living on this disk
-for pool in $(zpool list -H -o name 2>/dev/null); do
-  sudo zpool export -f "$pool" 2>/dev/null || true
-done
-
-# Make sure no stray mounts from the disk remain
-for part in "$DISK"*; do
-  sudo umount "$part" 2>/dev/null || true
-done
+cleanup_previous_run
 
 echo "Creating partitions"
 sudo wipefs -a "$DISK"
@@ -166,43 +211,10 @@ ZFS_ENCRYPTION_OPTIONS=()
 ENCRYPTION_TYPE=$(select_from_list "Select encryption type:" "LUKS + FIDO2 (Yubikey)" "ZFS Native" "None")
 
 if [[ "$ENCRYPTION_TYPE" == *LUKS* ]]; then
-cat << 'EOF'
-LUKS must also be enabled within host config with
-boot.initrd.luks.devices.cryptroot = { ... }"
-
-NOTE: This setup assumes the use of multiple yubikeys to serve as a backup. It does not generate a recovery key.
-
-EOF
-
-    sudo cryptsetup luksFormat -q --type luks2 --label NIXLUKS "$ZFS_DISK"
-
-    REQUIRE_CLIENT_PIN=$(yesno "Require client pin?")
-    case "$REQUIRE_CLIENT_PIN" in
-        y) REQUIRE_CLIENT_PIN=yes ;;
-        n) REQUIRE_CLIENT_PIN=no ;;
-    esac
-    LUKS_DISK="/dev/disk/by-label/NIXLUKS"
-
-    # enroll first YubiKey
-    sudo systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin="$REQUIRE_CLIENT_PIN" "$LUKS_DISK"
-
-    # loop prompt to enroll additional YubiKeys
-    while [[ "$(yesno "Add another YubiKey?")" == "y" ]]; do
-        echo "Insert the next YubiKey and press Enter when ready..."
-        read -r < /dev/tty
-        if ! sudo systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin="$REQUIRE_CLIENT_PIN" "$LUKS_DISK"; then
-            echo "Enrollment failed. Check the YubiKey and try again." >&2
-        fi
-    done
-
-    sudo cryptsetup open "$LUKS_DISK" cryptroot
-
-    ZFS_DISK="/dev/mapper/cryptroot"
-
+    setup_luks_with_yubikey()
 elif [[ $ENCRYPTION_TYPE == "ZFS Native" ]]; then
     echo "Encryption must also be enabled within host config with boot.zfs.requestEncryptionCredentials = true"
     ZFS_ENCRYPTION_OPTIONS=(-O encryption=aes-256-gcm -O keyformat=passphrase -O keylocation=prompt)
-
 else
     echo "No encryption selected."
 fi
