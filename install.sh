@@ -113,6 +113,23 @@ EOF
 
     sudo cryptsetup open --key-file "$KEYFILE" "$ZFS_DISK" cryptroot
 
+    REMOVE_PASSWORD_SLOT=$(yesno "Remove the password keyslot? (YubiKey-only unlock, no passphrase fallback)")
+
+    if [[ "$REMOVE_PASSWORD_SLOT" == "y" ]]; then
+        # safety check: make sure at least one FIDO2 token is enrolled
+        if ! sudo cryptsetup luksDump "$ZFS_DISK" | grep -q "systemd-fido2"; then
+            echo "No FIDO2 token found on $ZFS_DISK, refusing to remove the password." >&2
+        else
+            echo "Removing password keyslot..."
+            if sudo systemd-cryptenroll --unlock-key-file="$KEYFILE" \
+                --wipe-slot=password "$ZFS_DISK"; then
+                echo "Password slot removed."
+            else
+                echo "Failed to remove the password slot." >&2
+            fi
+        fi
+    fi
+
     ZFS_DISK="/dev/mapper/cryptroot"
 }
 
