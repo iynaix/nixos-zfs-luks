@@ -16,7 +16,6 @@
     ./boot.nix
     inputs.disko.nixosModules.default
     ./disko.nix
-    ./luks.nix
     ./zfs.nix
   ];
 

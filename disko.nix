@@ -21,8 +21,9 @@ in
     encryption = lib.mkOption {
       type = lib.types.enum [
         "none"
-        "luks"
         "zfs"
+        "luks"
+        "luks_yubikey"
       ];
       default = "none";
     };

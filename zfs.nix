@@ -1,12 +1,16 @@
 # NOTE: zfs datasets are created via install.sh
-{ config, ... }: {
+{ config, lib, ... }:
+let
+  encryptionType = config.custom.disko.encryption;
+in
+{
   boot = {
     zfs = {
-      devNodes = "/dev/disk/by-partuuid";
+      devNodes = if (lib.hasPrefix "luks" encryptionType) then "/dev/mapper" else "/dev/disk/by-partuuid";
 
       forceImportRoot = false;
 
-      requestEncryptionCredentials = config.custom.disko.encryption == "zfs";
+      requestEncryptionCredentials = encryptionType == "zfs";
     };
   };
 
@@ -18,7 +22,7 @@
   };
 
   # use native zfs encryption
-  custom.disko.encryption = "zfs";
+  custom.disko.encryption = "luks";
 
   /*
     # 16GB swap

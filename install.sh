@@ -164,9 +164,8 @@ sudo nixos-install --no-root-password \
   --option tarball-ttl 0 \
   --flake "$repo/${git_rev:-disko}#$host"
 
-# echo "Exporting pool"
-# sudo umount -R /mnt
-# sudo swapoff "$SWAP_DISK"
-# sudo zpool export zroot
+echo "Exporting pool"
+sudo umount -R /mnt
+sudo zpool export zroot
 
 echo "Installation complete. It is now safe to reboot."
