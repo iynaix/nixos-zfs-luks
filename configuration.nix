@@ -4,6 +4,7 @@
 
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -11,9 +12,10 @@
 
 {
   imports = [
-    # Include the results of the hardware scan.
     ./hardware-configuration.nix
     ./boot.nix
+    inputs.disko.nixosModules.default
+    ./disko.nix
     ./luks.nix
     ./zfs.nix
   ];
