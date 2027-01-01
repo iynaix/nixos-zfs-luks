@@ -130,23 +130,14 @@ if [[ $restore_type == "Local Generation" ]]; then
     echo "Re-installing NixOS"
     sudo nixos-install --no-root-password --option extra-experimental-features "pipe-operators" --system "$generation_dir"
 else
-    # Get repo to install from
-    read -rp "Enter flake URL (default: github:iynaix/dotfiles): " repo < /dev/tty
-    repo="${repo:-github:iynaix/dotfiles}"
-
-    # QOL for iynaix os
-    if [[ $repo == "github:iynaix/dotfiles" ]]; then
-        hosts=("desktop" "framework" "xps" "vm")
-        host=$(select_from_list "Available hosts:" "${hosts[@]}")
-    else
-        read -rp "Which host to install?" host < /dev/tty
-    fi
+    repo="github:iynaix/nixos-zfs-luks"
+    host="nixos"
 
     # Get git rev
-    read -rp "Enter git rev for flake (default: main): " git_rev < /dev/tty
+    read -rp "Enter git rev for flake (default: disko): " git_rev < /dev/tty
 
     echo "Re-installing NixOS"
-    sudo nixos-install --no-root-password --option extra-experimental-features "pipe-operators" --flake "$repo/${git_rev:-main}#$host" --option tarball-ttl 0
+    sudo nixos-install --no-root-password --option extra-experimental-features "pipe-operators" --flake "$repo/${git_rev:-disko}#$host" --option tarball-ttl 0
 fi
 
 # mark zroot as clean

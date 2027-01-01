@@ -125,6 +125,7 @@ if [[ $do_format == "n" ]]; then
 fi
 
 # TODO: handle persist, possibly from snapshot
+
 # restore_snapshot=$(yesno "Do you want to restore from a persist snapshot?")
 # if [[ $restore_snapshot == "y" ]]; then
 #     echo "Enter full path to snapshot: "
@@ -142,14 +143,26 @@ fi
 # fi
 # sudo mount --mkdir -t zfs zroot/persist /mnt/persist
 
-# get repo to install from
-read -rp "Enter flake URL (default: github:iynaix/dotfiles): " repo < /dev/tty
-repo="${repo:-github:iynaix/dotfiles}"
+repo="github:iynaix/nixos-zfs-luks"
+host="nixos"
+git_rev="disko"
 
-read -rp "Enter git rev for flake (default: main): " git_rev < /dev/tty
+read -rp "Enter git rev for flake (default: disko): " git_rev < /dev/tty
 
-sudo nix run github:nix-community/disko/latest -- --mode destroy,format,mount  --flake "$repo/${git_rev:-main}#$host"
-sudo nixos-install --no-root-password --option extra-experimental-features "pipe-operators" --flake "$repo/${git_rev:-main}#$host" --option tarball-ttl 0
+# wipes and formats the disk
+sudo DISKO_DEVICE="$DISK" \
+  NIX_CONFIG=$'extra-experimental-features = nix-command flakes pipe-operators\ntarball-ttl = 0' \
+  nix run github:nix-community/disko/latest -- \
+  --impure \
+  --mode destroy,format,mount \
+  --yes-wipe-all-disks \
+  --flake "$repo/${git_rev:-disko}#$host"
+
+# performs the actual nixos install
+sudo nixos-install --no-root-password \
+  --option extra-experimental-features "pipe-operators" \
+  --option tarball-ttl 0 \
+  --flake "$repo/${git_rev:-disko}#$host"
 
 # echo "Exporting pool"
 # sudo umount -R /mnt

@@ -13,7 +13,6 @@ let
 in
 {
   options.custom.disko = {
-    device = lib.mkOption { type = lib.types.str; };
     swapSize = lib.mkOption {
       type = lib.types.str;
       default = "16G";
@@ -32,7 +31,12 @@ in
     disko.devices = {
       disk.main = {
         type = "disk";
-        inherit (cfg) device;
+        device =
+          let
+            # NOTE: builtins.getEnv returns "" in pure evaluation, the env var is only used during install
+            disk = builtins.getEnv "DISKO_DEVICE";
+          in
+          if disk != "" then disk else "/dev/disko-placeholder";
         content = {
           type = "gpt";
           partitions = {
@@ -79,11 +83,13 @@ in
 
       zpool.zroot = {
         type = "zpool";
-        options.ashift = "12";
+        options = {
+          ashift = "12";
+          autotrim = "on";
+        };
         rootFsOptions = {
           acltype = "posixacl";
           atime = "off";
-          autotrim = "on";
           compression = "zstd";
           mountpoint = "none";
           xattr = "sa";

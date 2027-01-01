@@ -19,6 +19,9 @@ _: {
         '';
       };
     };
+
+    # REMOVEME: for debugging
+    initrd.systemd.emergencyAccess = true;
   };
 
   services.bootvine.enable = true;

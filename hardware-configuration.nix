@@ -17,6 +17,12 @@
       "thunderbolt"
       "usb_storage"
       "sd_mod"
+      # vm stuff
+      "ahci"
+      "xhci_pci"
+      "virtio_pci"
+      "sr_mod"
+      "virtio_blk"
     ];
     initrd.kernelModules = [ ];
     kernelModules = [ "kvm-amd" ];
