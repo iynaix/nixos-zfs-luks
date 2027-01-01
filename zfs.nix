@@ -1,10 +1,12 @@
 # NOTE: zfs datasets are created via install.sh
-_: {
+{ config, ... }: {
   boot = {
     zfs = {
       devNodes = "/dev/disk/by-partuuid";
 
       forceImportRoot = false;
+
+      requestEncryptionCredentials = config.custom.disko.encryption == "zfs";
     };
   };
 
@@ -14,6 +16,9 @@ _: {
     autoScrub.enable = true;
     trim.enable = true;
   };
+
+  # use native zfs encryption
+  custom.disko.encryption = "zfs";
 
   /*
     # 16GB swap

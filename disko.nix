@@ -1,7 +1,7 @@
 { config, lib, ... }:
 let
   cfg = config.custom.disko;
-  zfs = {
+  zfs_zpool = {
     type = "zfs";
     pool = "zroot";
   };
@@ -13,6 +13,7 @@ let
 in
 {
   options.custom.disko = {
+    homePartition = lib.mkEnableOption "separate home partition";
     swapSize = lib.mkOption {
       type = lib.types.str;
       default = "16G";
@@ -72,10 +73,10 @@ in
                     type = "luks";
                     name = "cryptroot";
                     settings.allowDiscards = true;
-                    content = zfs;
+                    content = zfs_zpool;
                   }
                 else
-                  zfs;
+                  zfs_zpool;
             };
           };
         };
@@ -101,6 +102,7 @@ in
         };
         datasets = {
           root = dataset "/";
+          home = lib.mkIf cfg.homePartition (dataset "/home");
           nix = dataset "/nix";
           persist = dataset "/persist";
           cache = dataset "/cache";
