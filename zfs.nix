@@ -14,7 +14,10 @@ in
     };
   };
 
-  networking.hostId = "89eaa833"; # required for zfs
+  # required for zfs
+  networking.hostId = lib.mkDefault (
+    builtins.substring 0 8 (builtins.hashString "sha256" config.networking.hostName)
+  );
 
   services.zfs = {
     autoScrub.enable = true;
@@ -22,7 +25,10 @@ in
   };
 
   # use native zfs encryption
-  custom.disko.encryption = "luks";
+  custom.disko = {
+    encryption = "luks";
+    yubikey.enable = true;
+  };
 
   /*
     # 16GB swap

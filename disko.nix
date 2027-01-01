@@ -10,6 +10,7 @@ let
     inherit mountpoint;
     options.mountpoint = "legacy";
   };
+  toYesNo = x: if x then "yes" else "no";
 in
 {
   options.custom.disko = {
@@ -23,9 +24,16 @@ in
         "none"
         "zfs"
         "luks"
-        "luks_yubikey"
       ];
       default = "none";
+    };
+    yubikey = {
+      enable = lib.mkEnableOption "LUKs with yubikey";
+      clientPin = lib.mkEnableOption "client pin required for yubikey unlock";
+      userPresence = lib.mkEnableOption "touch reuired for yubikey unlock" // {
+        default = true;
+      };
+      userVerification = lib.mkEnableOption "verification reuired for yubikey unlock";
     };
   };
 
@@ -76,6 +84,16 @@ in
                     settings.allowDiscards = true;
                     content = zfs_zpool;
                   }
+                  // (lib.optionalAttrs cfg.yubikey.enable {
+                    enrollFido2 = true;
+                    # Do not wait for recovery displaying and blocking formatting.
+                    enrollRecovery = true;
+                    extraFido2EnrollArgs = [
+                      "--fido2-with-client-pin=${toYesNo cfg.yubikey.clientPin}"
+                      "--fido2-with-user-presence=${toYesNo cfg.yubikey.userPresence}"
+                      "--fido2-with-user-verification=${toYesNo cfg.yubikey.userVerification}"
+                    ];
+                  })
                 else
                   zfs_zpool;
             };
